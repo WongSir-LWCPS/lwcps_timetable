@@ -399,6 +399,8 @@ td.period-label{
   position:sticky; left:0; z-index:2;
   line-height:1.5;
 }
+td.period-label .time.half-time{color:var(--blue-600); font-weight:700; margin-top:2px; white-space:nowrap;}
+.view-group{display:flex; align-items:center; gap:8px; flex-shrink:0;}
 td.period-label .time{display:block; font-size:11px; font-weight:500; color:var(--text-muted); font-family:var(--font-num);}
 
 tr.fixed-row td.cell{
@@ -917,9 +919,12 @@ td.cell.no-data-msg::before{content:none;}
         </div>
       </div>
       <div class="calheader-title" id="calTitle"></div>
-      <div class="view-toggle">
-        <button id="viewWeekBtn" data-view="week">週</button>
-        <button id="viewDayBtn" data-view="day">日</button>
+      <div class="view-group">
+        <div class="view-toggle"><button id="halfDayBtn" aria-pressed="false" title="同時顯示半天上課時間">半天</button></div>
+        <div class="view-toggle">
+          <button id="viewWeekBtn" data-view="week">週</button>
+          <button id="viewDayBtn" data-view="day">日</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1190,6 +1195,22 @@ const APPDATA = {"dayMap":{"2026-09-04":"Day1","2026-09-07":"Day2","2026-09-08":
   ];
   function activeRows(){ return state.mode === 'teacher' ? ROWS_TEACHER : ROWS_PLAIN; }
 
+  // 半天上課時間（每節 30 分鐘）。與全日時間相同的項目不會顯示；半天沒有的項目（午膳、小息三、第8/9節）也不顯示。
+  const HALF_DAY_TIMES = {
+    earlyExercise:'07:55-08:00', assembly:'08:00-08:10', homeroom:'08:10-08:25',
+    period0:'08:25-08:55', period1:'08:55-09:25', period2:'09:25-09:55',
+    break1:'09:55-10:10',
+    period3:'10:10-10:40', period4:'10:40-11:10',
+    break2:'11:10-11:25',
+    period5:'11:25-11:55', period6:'11:55-12:25'
+  };
+  function halfTimeHtml(rowDef){
+    if(!state.halfDay) return '';
+    const h = HALF_DAY_TIMES[rowDef.key];
+    if(!h || h === rowDef.time) return '';
+    return '<span class="time half-time" title="半天時間">' + h + '</span>';
+  }
+
   // ---------- date helpers ----------
   function pad2(n){ return n<10 ? '0'+n : ''+n; }
   function toKey(d){ return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
@@ -1324,7 +1345,10 @@ const APPDATA = {"dayMap":{"2026-09-04":"Day1","2026-09-07":"Day2","2026-09-08":
   }
 
   // ---------- state ----------
+  function loadHalfDay(){ try{ return localStorage.getItem('showHalfDay') === '1'; }catch(e){ return false; } }
+  function saveHalfDay(v){ try{ localStorage.setItem('showHalfDay', v ? '1' : '0'); }catch(e){} }
   const state = {
+    halfDay: loadHalfDay(),
     date: new Date(),
     view: (window.matchMedia('(max-width: 768px)').matches) ? 'day' : 'week',
     mode: 'teacher',
@@ -1640,7 +1664,7 @@ const APPDATA = {"dayMap":{"2026-09-04":"Day1","2026-09-07":"Day2","2026-09-08":
       const rowClass = rowDef.fixed ? 'fixed-row' : '';
       const dutyRowClass = (rowDef.dutyRow || rowDef.dutySlot) ? ' duty-row' : '';
       tbody += '<tr class="' + rowClass + dutyRowClass + '">';
-      tbody += '<td class="period-label">' + rowDef.label + '<span class="time">' + rowDef.time + '</span></td>';
+      tbody += '<td class="period-label">' + rowDef.label + '<span class="time">' + rowDef.time + '</span>' + halfTimeHtml(rowDef) + '</td>';
 
       if(rowDef.dutyRow){
         days.forEach(d => {
@@ -1711,7 +1735,7 @@ const APPDATA = {"dayMap":{"2026-09-04":"Day1","2026-09-07":"Day2","2026-09-08":
       const rowClass = rowDef.fixed ? 'fixed-row' : '';
       const dutyRowClass = (rowDef.dutyRow || rowDef.dutySlot) ? ' duty-row' : '';
       tbody += '<tr class="' + rowClass + dutyRowClass + '">';
-      tbody += '<td class="period-label">' + rowDef.label + '<span class="time">' + rowDef.time + '</span></td>';
+      tbody += '<td class="period-label">' + rowDef.label + '<span class="time">' + rowDef.time + '</span>' + halfTimeHtml(rowDef) + '</td>';
 
       if(rowDef.dutyRow){
         tbody += dutyOnlyCellHtml(entity, rowDef.dutySlot, d);
@@ -1743,6 +1767,8 @@ const APPDATA = {"dayMap":{"2026-09-04":"Day1","2026-09-07":"Day2","2026-09-08":
 
   function renderViewToggle(){
     document.getElementById('viewWeekBtn').classList.toggle('active', state.view === 'week');
+    const hb = document.getElementById('halfDayBtn');
+    if(hb){ hb.classList.toggle('active', !!state.halfDay); hb.setAttribute('aria-pressed', state.halfDay ? 'true' : 'false'); }
     document.getElementById('viewDayBtn').classList.toggle('active', state.view === 'day');
     document.body.classList.toggle('day-view', state.view === 'day');
   }
@@ -2719,6 +2745,9 @@ const APPDATA = {"dayMap":{"2026-09-04":"Day1","2026-09-07":"Day2","2026-09-08":
     document.getElementById('todayBtn').addEventListener('click', goToday);
     document.getElementById('viewWeekBtn').addEventListener('click', () => setView('week'));
     document.getElementById('viewDayBtn').addEventListener('click', () => setView('day'));
+    document.getElementById('halfDayBtn').addEventListener('click', () => {
+      state.halfDay = !state.halfDay; saveHalfDay(state.halfDay); renderAll();
+    });
 
     document.querySelectorAll('#modeToggle button').forEach(btn => {
       btn.addEventListener('click', () => setMode(btn.dataset.mode));
