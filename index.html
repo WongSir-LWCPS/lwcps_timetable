@@ -399,7 +399,7 @@ td.period-label{
   position:sticky; left:0; z-index:2;
   line-height:1.5;
 }
-td.period-label .time.half-time{color:var(--blue-600); font-weight:700; margin-top:2px; white-space:nowrap;}
+td.period-label .time.half-time{color:var(--blue-600); font-weight:700;}
 .view-group{display:flex; align-items:center; gap:8px; flex-shrink:0;}
 td.period-label .time{display:block; font-size:11px; font-weight:500; color:var(--text-muted); font-family:var(--font-num);}
 
@@ -1195,7 +1195,7 @@ const APPDATA = {"dayMap":{"2026-09-04":"Day1","2026-09-07":"Day2","2026-09-08":
   ];
   function activeRows(){ return state.mode === 'teacher' ? ROWS_TEACHER : ROWS_PLAIN; }
 
-  // 半天上課時間（每節 30 分鐘）。與全日時間相同的項目不會顯示；半天沒有的項目（午膳、小息三、第8/9節）也不顯示。
+  // 半天上課時間（每節 30 分鐘）。半天沒有的項目（午膳、小息三、第8/9節）也不顯示。
   const HALF_DAY_TIMES = {
     earlyExercise:'07:55-08:00', assembly:'08:00-08:10', homeroom:'08:10-08:25',
     period0:'08:25-08:55', period1:'08:55-09:25', period2:'09:25-09:55',
@@ -1204,11 +1204,11 @@ const APPDATA = {"dayMap":{"2026-09-04":"Day1","2026-09-07":"Day2","2026-09-08":
     break2:'11:10-11:25',
     period5:'11:25-11:55', period6:'11:55-12:25'
   };
-  function halfTimeHtml(rowDef){
-    if(!state.halfDay) return '';
-    const h = HALF_DAY_TIMES[rowDef.key];
-    if(!h || h === rowDef.time) return '';
-    return '<span class="time half-time" title="半天時間">' + h + '</span>';
+  // 開啟「半天」後，節數旁只顯示半天時間（藍色）；半天沒有的項目（午膳、小息三、第8/9節）維持全日時間。
+  function periodTimeHtml(rowDef){
+    const h = state.halfDay ? HALF_DAY_TIMES[rowDef.key] : null;
+    if(h) return '<span class="time half-time" title="半天時間">' + h + '</span>';
+    return '<span class="time">' + rowDef.time + '</span>';
   }
 
   // ---------- date helpers ----------
@@ -1664,7 +1664,7 @@ const APPDATA = {"dayMap":{"2026-09-04":"Day1","2026-09-07":"Day2","2026-09-08":
       const rowClass = rowDef.fixed ? 'fixed-row' : '';
       const dutyRowClass = (rowDef.dutyRow || rowDef.dutySlot) ? ' duty-row' : '';
       tbody += '<tr class="' + rowClass + dutyRowClass + '">';
-      tbody += '<td class="period-label">' + rowDef.label + '<span class="time">' + rowDef.time + '</span>' + halfTimeHtml(rowDef) + '</td>';
+      tbody += '<td class="period-label">' + rowDef.label + periodTimeHtml(rowDef) + '</td>';
 
       if(rowDef.dutyRow){
         days.forEach(d => {
@@ -1735,7 +1735,7 @@ const APPDATA = {"dayMap":{"2026-09-04":"Day1","2026-09-07":"Day2","2026-09-08":
       const rowClass = rowDef.fixed ? 'fixed-row' : '';
       const dutyRowClass = (rowDef.dutyRow || rowDef.dutySlot) ? ' duty-row' : '';
       tbody += '<tr class="' + rowClass + dutyRowClass + '">';
-      tbody += '<td class="period-label">' + rowDef.label + '<span class="time">' + rowDef.time + '</span>' + halfTimeHtml(rowDef) + '</td>';
+      tbody += '<td class="period-label">' + rowDef.label + periodTimeHtml(rowDef) + '</td>';
 
       if(rowDef.dutyRow){
         tbody += dutyOnlyCellHtml(entity, rowDef.dutySlot, d);
