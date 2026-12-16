@@ -1058,38 +1058,20 @@ td.cell.no-data-msg::before{content:none;}
   color:#94a3b8;
   line-height:1.5;
 }
-.user-pill{
-  display:flex;
-  align-items:center;
-  gap:8px;
+.logout-btn{
   background:var(--navy-700);
   border:1px solid #263457;
-  border-radius:8px;
-  padding:5px 8px 5px 11px;
   color:#dbe4f8;
-  font-size:12px;
-  font-weight:600;
-}
-.user-pill .user-name{
-  max-width:130px;
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-}
-.logout-btn{
-  background:rgba(255,255,255,.1);
-  border:none;
-  color:#fff;
-  border-radius:6px;
-  padding:4px 9px;
-  font-size:11.5px;
+  border-radius:8px;
+  padding:7px 12px;
+  font-size:12.5px;
   font-weight:700;
-  transition:background .15s;
+  white-space:nowrap;
+  transition:background .15s, color .15s;
 }
-.logout-btn:hover{background:rgba(255,255,255,.22);}
+.logout-btn:hover{background:#1c2a4a; color:#fff;}
 @media (max-width:768px){
-  .user-pill{padding:4px 6px 4px 9px; font-size:11.5px;}
-  .user-pill .user-name{max-width:95px;}
+  .logout-btn{padding:6px 10px; font-size:12px;}
 }
 
 /* ---------- Print styles ---------- */
@@ -1098,7 +1080,7 @@ td.cell.no-data-msg::before{content:none;}
   html,body{height:auto; background:#fff !important; overflow:visible !important;}
   *{-webkit-print-color-adjust:exact !important; print-color-adjust:exact !important;}
   .app{max-width:none; min-height:0;}
-  .auth-gate, .user-pill, .topbar, .calheader, .class-homeroom-bar, .reschedule-toolbar, .free-modal-backdrop,
+  .auth-gate, .logout-btn, .topbar, .calheader, .class-homeroom-bar, .reschedule-toolbar, .free-modal-backdrop,
   .reschedule-search-wrap, .mf-combo, .mf-copy-btn, .rg-add-btn, .jump-school-btn{
     display:none !important;
   }
@@ -1169,10 +1151,7 @@ td.cell.no-data-msg::before{content:none;}
         <label for="entitySelect" id="entityLabel">教師</label>
         <select id="entitySelect"></select>
       </div>
-      <div class="user-pill" id="userPill" style="display:none;">
-        <span class="user-name" id="userName"></span>
-        <button type="button" class="logout-btn" id="logoutBtn">登出</button>
-      </div>
+      <button type="button" class="logout-btn" id="logoutBtn" style="display:none;">登出</button>
     </div>
   </div>
 
@@ -3483,7 +3462,7 @@ const APPDATA = {"dayMap":{"2026-09-04":"Day1","2026-09-07":"Day2","2026-09-08":
   function showAuthGate(loading, errorMsg){
     document.getElementById('appRoot').classList.add('auth-locked');
     document.getElementById('authGate').classList.remove('hidden');
-    document.getElementById('userPill').style.display = 'none';
+    document.getElementById('logoutBtn').style.display = 'none';
     document.getElementById('authLoading').style.display = loading ? 'flex' : 'none';
     const btn = document.getElementById('authLoginBtn');
     btn.style.display = loading ? 'none' : 'inline-flex';
@@ -3495,11 +3474,9 @@ const APPDATA = {"dayMap":{"2026-09-04":"Day1","2026-09-07":"Day2","2026-09-08":
     setAuthError('');
     document.getElementById('authGate').classList.add('hidden');
     document.getElementById('appRoot').classList.remove('auth-locked');
-    const displayName = user.displayName || (user.email ? user.email.split('@')[0] : '教職員');
-    const nameEl = document.getElementById('userName');
-    nameEl.textContent = displayName;
-    nameEl.title = user.email || displayName;
-    document.getElementById('userPill').style.display = 'flex';
+    const logoutBtn = document.getElementById('logoutBtn');
+    logoutBtn.style.display = '';
+    logoutBtn.title = (user && user.email) ? ('登出（' + user.email + '）') : '登出';
     startRescheduleSync();
     renderAll();
   }
